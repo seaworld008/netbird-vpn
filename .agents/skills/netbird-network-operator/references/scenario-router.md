@@ -34,6 +34,7 @@
 | ACK、EKS、GKE、AKS | [案例 10](../../../../docs/cases/10-managed-kubernetes-clouds.md) | 同时核对云路由、安全组和 CNI 差异 |
 | 精确 VPC `/32`、域名、其他 VPN 共存 | [案例 11](../../../../docs/cases/11-precision-vpc-access.md) | 最长前缀、实际路由和计数验证 |
 | Windows / macOS / Linux 客户端 | [案例 12](../../../../docs/cases/12-client-platform-onboarding.md) | 每机身份、平台服务状态、版本和路由 |
+| macOS 远程桌面断联与稳定性 | [macOS RDP Runbook](../../../../docs/operations/mac-rdp-netbird-stability-runbook.md) | 识别 Sleep / App Nap、Wi-Fi 省电与网络切换中断 |
 | 指定公网 IP / 域名走固定 K8S 出口 | [案例 18](../../../../docs/cases/18-kubernetes-targeted-public-egress.md) | 精确资源、单副本、无默认路由、来源 IP |
 
 ## Routing Peer 强制路由

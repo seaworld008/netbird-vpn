@@ -31,6 +31,7 @@
   - [relay-quic-runbook.md](operations/relay-quic-runbook.md)：直连与中继端口、TLS、Caddy UDP 端口归属、验证与回滚
   - [relay-certificate-refresh.md](operations/relay-certificate-refresh.md)：文件证书续期校验、按指纹重载单个 Relay
   - [remote-development-timeouts.md](operations/remote-development-timeouts.md)：TCP 建连与响应超时、定向包头、计数增量、多服务验收
+  - [mac-rdp-netbird-stability-runbook.md](operations/mac-rdp-netbird-stability-runbook.md)：macOS Windows App `0x204`、Relay 固定、RDP TCP-only 与回滚
   - `operations-playbook.md`：日常运维、备份、升级、回滚与排障 SOP
   - `monitoring-and-audit.md`：服务端、路由节点、客户端巡检、审计与告警建议
   - `disaster-recovery-drill.md`：备份恢复演练、跨主机恢复、DNS 切换和 RPO/RTO
@@ -53,8 +54,7 @@
 
 仓库根目录还包含：
 
-- `.agents/skills/netbird-network-operator/`：Codex 和其他兼容 Agent 使用的权威 NetBird 自动配置 Skill。
-- `.claude/skills/netbird-network-operator/`：Claude Code 项目级发现入口，加载同一权威 Skill。
+- `.agents/skills/netbird-network-operator/`：Codex、Claude Code 及其他兼容 Agent Skills 的助手共同发现和使用的统一权威 NetBird 自动配置 Skill。
 
 建议按以下顺序阅读：
 

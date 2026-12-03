@@ -6,7 +6,7 @@ Accepted
 
 ## Date
 
-2026-08-19
+2026-08-19（2026-12-03 演进：统一为 `.agents/skills/` 单入口）
 
 ## Context
 
@@ -24,15 +24,15 @@ Accepted
 ## Decision
 
 1. 新增 `netbird-network-operator` Agent Skill，负责从需求、盘点、网络设计、变更预览、执行、验证到回滚的完整闭环。
-2. 权威技能存放在 `.agents/skills/netbird-network-operator/`，符合 Agent Skills 的 `SKILL.md + references` 渐进加载模型，并被 Codex 作为仓库级技能发现。
-3. `.claude/skills/netbird-network-operator/SKILL.md` 只作为 Claude Code 项目级发现入口，显式加载权威技能，不复制操作规则。
+2. 权威技能存放在 `.agents/skills/netbird-network-operator/`，符合 Agent Skills 的 `SKILL.md + references` 渐进加载模型。2026-12-03 起，鉴于最新 Claude Code 与 Codex 均原生支持 `.agents/skills/` 发现机制，本仓库收归为单一权威目录 `.agents/skills/netbird-network-operator/`，移除历史 `.claude/skills/` 兼容跳转入口，避免多目录维护负担。
+3. （原 `.claude/skills/` 跳转兼容方案已于 2026-12-03 合并退场，所有 Agent 共用第 2 条中的单一目录。）
 4. Skill 是操作编排和决策层，不成为替代 NetBird 官方 `getting-started.sh` 的安装脚本，也不在仓库维护自定义 API 客户端。
 5. 执行面按现场能力选择：现有 Service User / PAT 的 Public API、官方 Ansible 集合、已登录 Dashboard 浏览器自动化、SSH / Docker / Kubernetes / 客户端 CLI。用户明确要求使用 Chrome 插件或现有已登录页面时，必须复用该浏览器和会话，不新开另一浏览器替代。
 6. 只读盘点默认可执行。用户明确要求配置时，可执行目标范围内的新建和更新；删除现有访问对象、创建凭据、默认路由 / Exit Node、持久主机网络改动和生产重启必须先展示精确影响、验证与回滚，并确认已有授权覆盖该动作。
 7. 自动化必须幂等和可审计：先 GET / 盘点，按名称与 ID 查重，输出保持 / 新建 / 修改 / 停用 / 删除差异，记录不含秘密的对象 ID 和结果。
 8. 完成标准必须同时覆盖授权来源、非授权来源、真实业务协议、客户端路由、Routing Peer 计数、目标侧来源地址和无关业务无回归；局部健康状态不得替代数据面证据。
 9. Skill 的场景路由引用仓库案例、Runbook 和 ADR；不同任务只加载相关资料。经过验证的新实战经验先脱敏，再更新 Skill reference 和必要文档。
-10. `scripts/validate-docs.sh` 校验 Skill frontmatter、名称、描述、兼容入口和 OpenAI UI 元数据；同时继续执行文档链接、YAML、安全和敏感信息检查。
+10. `scripts/validate-docs.sh` 校验 Skill frontmatter、名称、描述和 OpenAI UI 元数据，并阻止回退重建重复兼容目录；同时继续执行文档链接、YAML、安全和敏感信息检查。
 
 ## Alternatives Considered
 

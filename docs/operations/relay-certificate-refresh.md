@@ -1,7 +1,7 @@
 # Relay 文件证书续期与单服务重载
 
 > 配合 [QUIC 运维手册](relay-quic-runbook.md)。这里是维护示例，不是安装器。
-> 先核对当前版本是否自动重读文件证书；实测 `0.78.1` 在启动时加载。
+> 先核对当前版本是否自动重读文件证书；实测 `0.84.1` 保持启动时加载，续期后由检查任务按指纹决定是否仅重载单个 Relay。
 
 ## 1. 处理原则
 
@@ -183,4 +183,4 @@ sudo journalctl -u netbird-relay-cert-refresh.service -n 20 --no-pager
 sudo systemctl disable --now netbird-relay-cert-refresh.timer
 ```
 
-参考：[TLS 文件加载逻辑](https://github.com/netbirdio/netbird/blob/v0.78.1/encryption/cert.go)。
+参考：[TLS 文件加载逻辑](https://github.com/netbirdio/netbird/blob/v0.84.1/encryption/cert.go)。

@@ -86,7 +86,7 @@ NetBird IP。
 | Pod CIDR | `10.244.0.0/16` |
 | Service CIDR | `10.96.0.0/12` |
 | 路由节点 | `worker-a`、`worker-b` |
-| 固定客户端镜像 | `netbirdio/netbird:0.78.1` |
+| 固定客户端镜像 | `netbirdio/netbird:0.84.1` |
 
 复制时必须换成真实网段、节点名、端口和团队已验证的固定镜像版本。
 
@@ -280,7 +280,7 @@ spec:
                       - "true"
       containers:
         - name: netbird
-          image: netbirdio/netbird:0.78.1
+          image: netbirdio/netbird:0.84.1
           imagePullPolicy: IfNotPresent
           env:
             - name: NODE_NAME
@@ -635,13 +635,13 @@ kubectl -n netbird-routing logs \
 核对镜像后再推送到私有仓库。能同时访问两个仓库时：
 
 ```bash
-docker pull netbirdio/netbird:0.78.1
-docker image inspect netbirdio/netbird:0.78.1 \
+docker pull netbirdio/netbird:0.84.1
+docker image inspect netbirdio/netbird:0.84.1 \
   --format '{{.Id}} {{json .RepoDigests}}'
-docker tag netbirdio/netbird:0.78.1 \
-  registry.example.com/netbird/netbird:0.78.1
-docker push registry.example.com/netbird/netbird:0.78.1
-docker image inspect registry.example.com/netbird/netbird:0.78.1 \
+docker tag netbirdio/netbird:0.84.1 \
+  registry.example.com/netbird/netbird:0.84.1
+docker push registry.example.com/netbird/netbird:0.84.1
+docker image inspect registry.example.com/netbird/netbird:0.84.1 \
   --format '{{.Id}} {{json .RepoDigests}}'
 ```
 
@@ -664,7 +664,7 @@ kubectl -n netbird-routing patch daemonset netbird-k8s-routing-peer \
   --type merge \
   -p '{"spec":{"updateStrategy":{"type":"OnDelete","rollingUpdate":null}}}'
 kubectl -n netbird-routing set image daemonset/netbird-k8s-routing-peer \
-  netbird=registry.example.com/netbird/netbird:0.78.1
+  netbird=registry.example.com/netbird/netbird:0.84.1
 
 kubectl -n netbird-routing delete pod "$PEER_POD_ON_WORKER_A"
 ```
@@ -684,7 +684,7 @@ kubectl get nodes
 kubectl -n kube-system get pod -o wide
 ```
 
-升级前后身份文件哈希、NetBird IP、FQDN 和 `Networks` 应一致；还要验证 Pod IP、
+升级前后身份保持需同时核对 NetBird IP、FQDN、`PrivateKey`（及 `SSHKey`）哈希、节点公钥与 `Networks` 列表：在跨小版本升级（如 `v0.83 -> v0.84`）时，守护进程首次启动会自动重写 `default.json` 结构（新增字段并移除废弃项），整文件 `sha256sum` 变化但密钥对与身份不变；还要验证 Pod IP、
 ClusterIP、远端 NodePort、Pod 外联与监控 remote-write。全部通过后才删除第二个
 旧 Pod。两个 Peer 都完成后，把源清单镜像改成新固定标签，恢复原
 `RollingUpdate` / `maxUnavailable: 1` 并执行 `kubectl apply`。

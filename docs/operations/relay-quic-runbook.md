@@ -20,7 +20,7 @@ QUIC 不会修复所有物理丢包、办公网拥塞或客户端调度问题。
 | --- | --- | --- |
 | 域名 | `netbird.example.com` | 改成自己的有效域名 |
 | 目录 | `/opt/netbird` | 原官方生成目录 |
-| Relay 镜像 | `netbirdio/relay:0.78.1` | 与 Management/Signal 固定版本一致 |
+| Relay 镜像 | `netbirdio/relay:0.84.1` | 与 Management/Signal 固定版本一致 |
 | Caddy 镜像 | `caddy:2.11.4` | 本次实测版本；原部署按兼容性评估 |
 | TCP 443 | Caddy HTTPS / WebSocket | 保留共享管理入口 |
 | UDP 443 | Relay QUIC | 不再交给 Caddy HTTP/3 |
@@ -87,7 +87,7 @@ services:
       - "443:443"
     # 移除原来的 443:443/udp；保留原有 volumes/networks 等配置。
   relay:
-    image: netbirdio/relay:0.78.1
+    image: netbirdio/relay:0.84.1
     environment:
       NB_LISTEN_ADDRESS: ":33080"
       NB_TLS_CERT_FILE: /etc/netbird-relay/tls/netbird.example.com.crt
@@ -190,14 +190,15 @@ docker compose up -d --no-deps relay
 
 ## 9. 已完成的脱敏实测
 
-在一次存量外部 IdP 部署中，核心组件升级到 `0.78.2`、Dashboard 到 `v2.92.0`，
+在一次存量外部 IdP 部署中，核心组件升级到 `0.84.1`、Dashboard 到 `v2.100.0`，
 数据库完整性与对象数量保持；独立 Relay 补齐 TLS 与 QUIC，客户端观察到
-`via quic`，WS 升级返回 101，证书未变化时检查任务不重启 Relay。
+`via quic`，WS 升级返回 101，证书未变化时检查任务返回匹配结果且不重启 Relay。
 
-五个在用 Routing Peer（两台独立主机、双节点 Kubernetes、一个定向出口）逐个
-升级并保持身份、资源及原 Kernel/Userspace 模式。Kubernetes 业务网络和监控
-通过回归，普通业务容器未被重启。此实例中新增实际 WireGuard UDP 入站规则后，
-相关 Peer 转为 P2P；不能承诺其他 NAT/防火墙环境也会自动直连。
+7 个基础设施 Peer（1 台 Rootless Canary、两台独立主机 Routing Peer、双节点
+Kubernetes DaemonSet、一个单副本定向出口与跳板客户端）逐个升级并保持原密钥
+身份、资源及原有 Kernel/Userspace 模式。Kubernetes 业务网络和监控通过回归，
+普通业务容器未被重启。此实例中新增实际 WireGuard UDP 入站规则后，相关 Peer
+转为 P2P；不能承诺其他 NAT/防火墙环境也会自动直连。
 
 本机业务测试走实际 P2P 路径；QUIC Available 和 WS 101 的验证边界如上表。
 未把两者夸大为强制中继的完整性能/故障注入测试。新装组合容器、其他内核和
@@ -207,6 +208,6 @@ docker compose up -d --no-deps relay
 
 - [连接与 NAT](https://docs.netbird.io/about-netbird/understanding-nat-and-connectivity)
 - [外部反向代理](https://docs.netbird.io/selfhosted/external-reverse-proxy)
-- [Relay 监听源码](https://github.com/netbirdio/netbird/blob/v0.78.2/relay/server/server.go)
-- [TLS 文件加载源码](https://github.com/netbirdio/netbird/blob/v0.78.2/encryption/cert.go)
+- [Relay 监听源码](https://github.com/netbirdio/netbird/blob/v0.84.1/relay/server/server.go)
+- [TLS 文件加载源码](https://github.com/netbirdio/netbird/blob/v0.84.1/encryption/cert.go)
 - [中继排障](https://docs.netbird.io/help/troubleshooting-relayed-connections)
