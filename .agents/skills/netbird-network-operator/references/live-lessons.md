@@ -106,3 +106,15 @@ Routing Peer容器，保留独立身份和同机业务；不要通过重启Docke
 - 路由 Pod 和 Kubernetes 宿主机分别核对版本。先预检节点排空与工作负载迁移。若本地数据或业务 Pod 阻塞排空，记录实际对象并把宿主机维护留待满足迁移条件时处理。
 - 逐台回读客户端上报的版本并记录在线与离线状态。指定更新目标只表示发布了更新策略。需要强制更新时核对客户端支持范围，并安排可接受客户端重启的窗口。窗口结束时复核强制开关和待更新设备。参见 [客户端自动更新](https://docs.netbird.io/manage/peers/auto-update)。
 - 大镜像或系统包下载受阻时，可在可访问官方源的机器按原始镜像摘要或已验签的软件仓库 SHA256 下载，再通过已核对指纹的 SSH 上传。导入镜像后复核运行平台和 image ID，并用包管理器再次预检完整事务。
+
+## 14. 多云分阶段升级、跨版本身份与宿主机环境审计
+
+- **Rootless 备选 Canary 与多云分阶段顺序**：存在非唯一关键的 `rootless` 容器 Peer 时，可先以该节点作为升级 Canary（同时保留原 `entrypoint` 如 `/usr/local/bin/netbird service run` 与 `NB_CONFIG` 环境变量），再升级控制面、控制面单节点 Routing Peer、其他云 VPC Routing Peer、Kubernetes 节点（先设为 `OnDelete` 逐台替换并完成业务/监控联合回归，再恢复 `RollingUpdate maxUnavailable=1`）、单副本定向出口 Deployment，最后升级跳板与办公客户端。
+- **`v0.83 -> v0.84` CLI 收紧与状态文件重写**：`v0.84.0+` 将 `--config` 收紧到 `run` / `install` / `reconfigure`，容器与服务入口应依赖 `NB_CONFIG`；首次启动还会自动重写 `default.json` 等状态文件字段（新增 `AuthKey`、`ServerVNCAllowed` 等并移除 `AdminURL`），整文件 SHA256 会正常变更，但 `PrivateKey` 与 `SSHKey` 保持不变。升级前后应额外提取并比对 `PrivateKey` 哈希与节点公钥。
+- **同 VPC 带外跳板与 `skopeo` 精确摘要分发**：控制面无直接公网出向且禁止轻易重启 `dockerd` 时，可在带外跳板经受控宿主代理用 `skopeo copy` 按官方 multi-arch OCI index 校验并拉取指定平台镜像导出 `.tar`，核对归档 SHA256 与各节点 `docker load` 后的 `Image ID` 后再分批重启容器；离线/内网集群务必预先导入同 tag 镜像（包含 `IfNotPresent` 的 Kubernetes 节点），并清理历史多个大版本残留的旧镜像与 `/tmp` 归档。
+- **控制面宿主机运行环境隐性问题治理**：
+  1. 新发行版（如 Ubuntu 26.04 / `systemd 259`）默认的 `/etc/profile.d/80-systemd-osc-context.sh` 会在非支持的终端中输出 `08;start=...;type=shell;...` OSC 3008 乱码；仅删链接会被 `systemd-tmpfiles` 恢复，需在 `/etc/tmpfiles.d/20-systemd-osc-context.conf` 指向 `/dev/null` 完成官方屏蔽并复测交互 PTY 登录。
+  2. 反向代理单文件 bind mount（如 `Caddyfile`）不得长期保留全局 `debug`；修改时应原地覆盖写以保持容器挂载的同一 inode，随后执行配置校验与热重载。
+  3. 检查 `/etc/environment` 与 `/etc/profile` 的系统代理设置，避免把本机代理写成失效地址，或缺少 `100.64.0.0/10` 与自建控制面域名的 `NO_PROXY` 例外导致探测绕行。
+  4. 清理 `/etc/security/limits.conf` 中与上层配额冲突的 `soft > hard` 条目，并在真实 PTY 登录验证 `ulimit -Sn/-Hn`。
+  5. 安全补丁升级仅执行与容器运行时解耦的系统安全包，刻意跳过会触发 `dockerd` 重启的 `docker-ce` 引擎小版本升级，避免影响同机生产容器。

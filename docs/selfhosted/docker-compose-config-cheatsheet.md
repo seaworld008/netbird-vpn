@@ -221,17 +221,17 @@ docker compose up -d
 
 ## 8. 生产镜像标签清单
 
-本次核对的稳定基线是 NetBird `0.78.2`、Dashboard `v2.92.0`。新安装使用
+本次核对的稳定基线是 NetBird `0.84.1`、Dashboard `v2.100.0`。新安装使用
 combined `netbird-server`；下面只展示标签写法，不是可直接覆盖现有拓扑的完整
-Compose。本仓库已实测 `v0.78.2` 的存量外部 IdP 控制面与 Routing Peer 升级；
+Compose。本仓库已实测 `v0.84.1` / `v2.100.0` 的存量外部 IdP 控制面与 Routing Peer 升级；
 组合容器的新装与 Reverse Proxy 未在本轮部署，生产使用前仍要在自己的测试环境完成备份、升级和回归：
 
 ```yaml
 services:
   dashboard:
-    image: netbirdio/dashboard:v2.92.0
+    image: netbirdio/dashboard:v2.100.0
   netbird-server:
-    image: netbirdio/netbird-server:0.78.2
+    image: netbirdio/netbird-server:0.84.1
 ```
 
 升级前后都保存镜像清单：
@@ -243,7 +243,7 @@ docker compose images
 
 只有存量 Legacy 多容器环境才更新独立 `management`、`signal`、`relay`。同一
 Legacy 部署中可以保留经过验证的 Caddy、Coturn、PostgreSQL 和外部 IdP 版本。
-不要把一次 NetBird 核心升级扩大成所有基础组件同时升级。
+不要把一次 NetBird 核心升级扩大成所有基础组件同时升级。此外，`v0.84.0+` 客户端将 `--config` 限制在 `run` / `install` / `reconfigure` 子命令；容器或 `service run` 指定配置文件路径应统一使用 `NB_CONFIG` 环境变量。
 
 ## 9. Routing Peer 使用独立 Compose 项目和持久身份
 
@@ -254,7 +254,7 @@ version: "2.4"
 
 services:
   routing-peer:
-    image: netbirdio/netbird:0.78.2
+    image: netbirdio/netbird:0.84.1
     container_name: netbird-routing-peer
     restart: unless-stopped
     networks:

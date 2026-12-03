@@ -83,6 +83,8 @@ Masquerade / 目标侧预期源地址：
 
 - SSH / 终端先记录主机名、时间、接口、路由、策略路由、转发、iptables / nftables、监听端口和相关进程。
 - SSH 认证前，用可信主机公钥或已核实的指纹校验握手。云命令结果缺少 stdout 时，可以通过已核验实例的云控制台将公开指纹写到带外控制台，再与 SSH 握手比对。现场记录仅保留公开指纹和校验结果。
+- 无公网 IP 但同 VPC 可达的控制面宿主机，优先通过同 VPC 带外跳板执行带超时控制的复用 SSH 会话。通过宿主代理拉取官方多架构镜像时，优先使用 `skopeo copy`（显式传入临时代理 env）按精确 multi-arch OCI index 摘要拉取并校验平台 `Image ID` 后导入离线归档，避免为临时拉镜像修改或重启生产 `dockerd`。
+- 宿主机向容器挂载单文件配置（如 `Caddyfile` 或证书）时，采用同路径原地覆盖写，并在同节点复核文件 inode 一致性与配置校验/零停机热重载（如 `caddy validate` + `caddy reload`），避免 `rename`/`mv` 替换造成容器持有旧 inode；同时核查全局 `debug` 等高风险调试开关是否已在生产关闭。
 - 升级路由节点或 OpenSSH 前，实际验证独立于待升级链路的管理入口，并确认带外会话可续期。跨发行版升级使用可重新接入的终端，保留原 SSH 主机密钥、端口和启动方式。若公网 HTTPS 仍正常而 SSH 中断，通过带外入口检查 OpenSSH 事务和有效配置，恢复原监听后重新校验指纹并登录。
 - Docker 记录网络、业务容器 DNS/TCP、`StartedAt`、`RestartCount`，Routing Peer 使用独立项目和身份目录。
 - Kubernetes 记录节点、Pod / Service CIDR、CNI、kube-proxy、普通 Pod 外联和监控基线；修改 Routing Peer 不顺带修改业务 Deployment。

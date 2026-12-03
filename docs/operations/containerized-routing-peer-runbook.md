@@ -59,7 +59,7 @@ nftables / iptables。
 | 部署目录 | `/data/netbird-client` |
 | Compose 服务名 | `routing-peer` |
 | 容器名 | `netbird-routing-peer` |
-| 镜像 | `netbirdio/netbird:0.78.1` |
+| 镜像 | `netbirdio/netbird:0.84.1` |
 | Management URL | `https://netbird.example.com` |
 | Routing Peer Group | `cloud-a-routing-peers` |
 | 用户设备访问组 | `cloud-a-access` |
@@ -72,7 +72,7 @@ nftables / iptables。
 生产环境可以把同一版本镜像同步到内网仓库，例如：
 
 ```text
-registry.example.com/netbird/netbird:0.78.1
+registry.example.com/netbird/netbird:0.84.1
 ```
 
 无论使用公共仓库还是内网仓库，都要保留明确版本标签，并在变更记录中保存镜像 digest。
@@ -159,7 +159,7 @@ version: "2.4"
 
 services:
   routing-peer:
-    image: netbirdio/netbird:0.78.1
+    image: netbirdio/netbird:0.84.1
     container_name: netbird-routing-peer
     hostname: netbird-routing-peer
     restart: unless-stopped
@@ -221,6 +221,7 @@ networks:
 - bind mount 让身份目录位置明确，便于备份、巡检和灾备恢复。
 - 身份目录包含 Peer 私钥，备份必须加密并限制读取权限；只能在原 Peer 已离线时恢复同一身份，不能复制给两台同时在线的节点。
 - 默认不启用本机地址转发。确实需要访问 Routing Peer 自身局域网 IP 时，再同时配置环境变量、Resource 和 peer-to-peer Policy。
+- 若存在非唯一关键的备用容器化节点，可先以 `netbirdio/netbird:0.84.1-rootless` 作为 Canary 试点，并保持原入口命令（如 `/usr/local/bin/netbird service run`）与 `NB_CONFIG` 环境变量（`v0.84.0+` 将 `--config` 收紧到 `run` / `install` / `reconfigure`）。
 - 资源与日志限制可防止新容器意外挤占同机业务。
 
 先渲染配置并拉取固定镜像：
@@ -229,7 +230,7 @@ networks:
 cd /data/netbird-client
 docker compose config
 docker compose pull
-docker image inspect netbirdio/netbird:0.78.1 \
+docker image inspect netbirdio/netbird:0.84.1 \
   --format 'id={{.Id}} digests={{json .RepoDigests}}'
 ```
 

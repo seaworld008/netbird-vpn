@@ -218,10 +218,33 @@ docker compose ps
 
 ## 9. 升级记录模板
 
-2026-09-18 又完成 `0.78.2` / Dashboard `v2.92.0` 的存量升级，随后在独立回滚点
-修正 Relay QUIC 的宿主机 UDP 缓冲区并逐个升级在用 Routing Peer。新增流程见
-[QUIC 运维](relay-quic-runbook.md) 与 [当前版本证据](../selfhosted/upstream-version-status.md)。
-上面 `0.77.0` 段落是历史记录，未把旧测试机械改成新版本测试。
+### 9.1 NetBird 0.79.0 的 Caddy legacy gRPC 兼容项
+
+在独立 Management、Signal、Relay、Dashboard 和外部 IdP 的旧拓扑中，
+NetBird 0.79.0 将 legacy Management gRPC 兼容监听放在容器端口 `33073`。
+Caddy 必须保留按路径拆分的 HTTP/2 明文代理：
+
+```caddyfile
+reverse_proxy /api/* management:80
+reverse_proxy /management.ManagementService/* h2c://management:33073
+```
+
+实际配置可能还包含 OIDC、Dashboard 和 Relay 路由；只调整对应的 Management
+gRPC 上游，不要覆盖整份 Caddyfile。变更后执行 `caddy validate`，并确认 Caddy
+容器已加载挂载文件，然后检查 Management、Signal、Relay 与 Routing Peer 的
+`Connected` 状态。若出现 `unknown service management.ManagementService`，先
+检查该端口与转发路径，不要删除 Peer 身份或重新生成 Setup Key。
+
+### 9.2 NetBird 0.84.1 / Dashboard v2.100.0 存量升级要点（2026-12-03）
+
+在保留外部 IdP、PostgreSQL 16、Coturn 与 Caddy 的同一存量架构上，从 `v0.83.1` / `v2.98.0` 升级至 `v0.84.1` / `v2.100.0` 时验证了以下关键要点：
+
+1. **受控离线镜像同步**：控制面及内网集群节点无直接公网出向时，经由同 VPC 带外跳板搭配 `skopeo` 经受控宿主代理按官方多架构 OCI index 拉取并核对 `linux/amd64` 平台 `Image ID`，校验 `.tar` 归档 SHA256 后离线 `docker load`，全过程不修改或重启生产 `dockerd`。
+2. **数据库与配置备份**：升级前完成在线 SQLite 一致性备份（`PRAGMA integrity_check=ok`）与对象基线统计、PostgreSQL `pg_dumpall` 与身份目录备份；`Management 0.84.1` 启动时自动完成 `peers.meta_system_hardware_uuid` 字段迁移且核心对象数不变。
+3. **Caddy 单文件挂载原地生效**：清理反向代理 `Caddyfile` 遗留全局 `debug` 等参数时，必须在宿主机挂载原路径原地覆盖写入以保留容器内部同一 `inode`，再执行 `caddy validate` 与零停机 `caddy reload`，不可用 `mv` 替换造成容器继续持有旧 `inode`。
+4. **7 个基础设施 Peer 分阶段校验**：按“Rootless Canary（保持 `NB_CONFIG` 与原 entrypoint）-> 控制面 Routing Peer -> 其他云 VPC Routing Peer -> Kubernetes DaemonSet（`OnDelete` 逐节点结合监控与业务联合回归后恢复 `RollingUpdate maxUnavailable=1`）-> 单副本定向出口 Deployment -> Linux RPM 跳板客户端”的顺序分批切换。注意 `v0.83 -> v0.84` 首次启动会重写 `default.json` 结构，应以 `PrivateKey` 哈希、NetBird IP、FQDN 与节点公钥验证身份连续性。
+
+历史 `0.77.0` 实测段落与下方记录模板保留作为参考，不把历史基线机械替换为新版本测试。
 
 ```text
 变更时间：

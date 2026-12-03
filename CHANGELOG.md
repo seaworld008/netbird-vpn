@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## 0.8.0 - 2026-12-03
+
+- 将官方稳定基线升级至 NetBird `v0.84.1`、Dashboard `v2.100.0`，记录官方 multi-arch OCI index、`getting-started.sh`、Windows MSI 与 Linux RPM SHA256 核对结果
+- 记录外部 IdP 存量控制面与 7 个基础设施 Peer（Rootless Canary、Control Routing Peer、云 VPC Routing Peer、Kubernetes 双节点 DaemonSet、单副本定向公网出口 Deployment、Linux RPM 跳板客户端）的真实分阶段升级与联合回归证据
+- 将跨 Agent 技能目录统一收归到 `.agents/skills/netbird-network-operator/`（由于最新 Claude Code 已原生支持 `.agents/skills/` 发现，移除 `.claude/skills/` 重复兼容目录），同步更新 `AGENTS.md`、`README.md`、`docs/README.md`、`docs/maintenance/documentation-governance.md` 与 `ADR-005`
+- 补齐 `docs/operations/mac-rdp-netbird-stability-runbook.md`（macOS Windows App `0x204`、Relay 固定、RDP TCP-only 与回滚）并在 `remote-development-timeouts.md`、`docs/README.md` 与 Skill 场景路由建立入口
+- 在 `legacy-external-idp-upgrade.md` 与 `upstream-version-status.md` 补充 `v0.79.0` Caddy legacy gRPC `33073` 拆分规则、`v0.81.0..v0.84.1` 关键变更（CLI 参数边界收紧、`NB_*` 优先、Rosenpass 弃用、Linux ACL `DROP` 前移至 prerouting、Embedded VNC 默认关闭），以及 `v0.83 -> v0.84` `default.json` 重写后基于 `PrivateKey` 哈希的连续性验收
+- 在 `operations-playbook.md` 与 Skill 脱敏实战经验中沉淀宿主机环境排障：Ubuntu 26.04 / `systemd 259` SSH 登录 OSC 3008 乱码（`/etc/tmpfiles.d/20-systemd-osc-context.conf` mask）、`skopeo` 精确摘要离线镜像分发、单文件 bind mount 原地修改保持 `inode`、代理/`NO_PROXY` 与 `limits.conf` 冲突排查及非容器运行时安全更新拆分策略
+- 更新 `scripts/validate-docs.sh`：验证 `.agents/skills/` 单入口并禁止 `.claude/skills/` 回流，更新 `v0.84.1` / `v2.100.0` 基线断言与旧版本 `stale` 检查
+
 ## 0.7.0 - 2026-11-20
 
 - 强化 NetBird 操作 Skill 的生产升级流程，包括独立管理入口、版本与制品核对、数据库备份、分批切换和真实流量回滚验收。

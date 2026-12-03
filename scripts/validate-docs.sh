@@ -33,9 +33,7 @@ except ImportError:
     print("PyYAML is required: python -m pip install pyyaml", file=sys.stderr)
     raise SystemExit(1)
 
-skill_files = sorted(
-    [*Path(".agents/skills").glob("*/SKILL.md"), *Path(".claude/skills").glob("*/SKILL.md")]
-)
+skill_files = sorted(Path(".agents/skills").glob("*/SKILL.md"))
 if not skill_files:
     print("No repository Agent Skills found", file=sys.stderr)
     raise SystemExit(1)
@@ -73,15 +71,12 @@ for file in skill_files:
     metadata[str(file)] = frontmatter
 
 canonical = Path(".agents/skills/netbird-network-operator/SKILL.md")
-claude_entry = Path(".claude/skills/netbird-network-operator/SKILL.md")
-if not canonical.exists() or not claude_entry.exists():
-    print("Missing NetBird canonical Skill or Claude compatibility entry", file=sys.stderr)
+legacy_claude_dir = Path(".claude/skills")
+if not canonical.exists():
+    print("Missing NetBird canonical Skill in .agents/skills/", file=sys.stderr)
     raise SystemExit(1)
-if metadata[str(canonical)]["name"] != metadata[str(claude_entry)]["name"]:
-    print("Canonical and Claude Skill names differ", file=sys.stderr)
-    raise SystemExit(1)
-if "../../../.agents/skills/netbird-network-operator/SKILL.md" not in claude_entry.read_text(encoding="utf-8"):
-    print("Claude entry must load the canonical NetBird Skill", file=sys.stderr)
+if legacy_claude_dir.exists():
+    print("Duplicate .claude/skills directory is deprecated; unify under .agents/skills/", file=sys.stderr)
     raise SystemExit(1)
 
 openai_file = canonical.parent / "agents/openai.yaml"
@@ -266,11 +261,13 @@ import sys
 
 stale = re.compile(
     r"v0\.71\.4|v0\.73\.2|v2\.90\.9|v0\.76\.3|v2\.90\.10|v0\.77\.0|"
-    r"netbirdio/(?:netbird|netbird-server|management|signal|relay):0\.77\.0|"
-    r"netbirdio/(?:netbird|netbird-server|management|signal|relay):0\.77\.1|"
-    r"netbird_installer_0\.77\.1|"
-    r"netbird_installer_0\.77\.0|2026-06-05|2026-07-01|512899d82|0358be2|"
-    r"4e5b63249032|how-to/networks|how-to/resolve-overlapping-routes|"
+    r"v0\.78\.1|v0\.78\.2|v0\.79\.0|v0\.83\.1|v2\.92\.0|v2\.98\.0|"
+    r"netbirdio/(?:netbird|netbird-server|management|signal|relay|reverse-proxy):0\.(?:77|78|79|83)\.\d+|"
+    r"netbirdio/dashboard:v2\.(?:92|98)\.\d+|"
+    r"netbird_installer_0\.(?:77|78|79|83)\.\d+|"
+    r"2026-06-05|2026-07-01|2026-09-(?:03|14|15|18)|"
+    r"512899d82|0358be2|4e5b63249032|23a1487c26c5|91fdc2bc4ecd|"
+    r"how-to/networks|how-to/resolve-overlapping-routes|"
     r"use-cases/setup-site-to-site-access|use-cases/cloud/routing-peers-and-kubernetes|"
     r"manage/integrations/kubernetes|manage/network-routes/use-cases/exit-nodes|"
     r"manage/networks/accessing-restricted-domain-resources|"
@@ -309,21 +306,21 @@ required_baselines = [
     Path("docs/selfhosted/docker-compose-config-cheatsheet.md"),
 ]
 for file in required_baselines:
-    if not re.search(r"v?0\.78\.2", file.read_text(encoding="utf-8")):
-        bad.append(f"{file}: current NetBird v0.78.2 baseline missing")
+    if not re.search(r"v?0\.84\.1", file.read_text(encoding="utf-8")):
+        bad.append(f"{file}: current NetBird v0.84.1 baseline missing")
 
 status_file = Path("docs/selfhosted/upstream-version-status.md")
 status_text = status_file.read_text(encoding="utf-8")
 required_status_lines = [
-    "| NetBird Server / Client | `v0.78.2` | 2026-09-14 | GitHub `releases/latest`，`prerelease=false` |",
-    "| NetBird Dashboard | `v2.92.0` | 2026-09-03 | Dashboard GitHub `releases/latest`，`prerelease=false` |",
-    "NetBird `v0.78.1` peeled commit：`23a1487c26c5f00353c046bc818069189650dbfb`",
+    "| NetBird Server / Client | `v0.84.1` | 2026-12-01 | GitHub `releases/latest`，`prerelease=false` |",
+    "| NetBird Dashboard | `v2.100.0` | 2026-11-27 | Dashboard GitHub `releases/latest`，`prerelease=false` |",
+    "NetBird `v0.84.1` peeled commit：`c3cbccca7ec0cf3bfc0326f45d33a7684e70a07f`",
 ]
 for expected in required_status_lines:
     if expected not in status_text:
         bad.append(f"{status_file}: current stable status evidence is missing: {expected}")
 
-msi_digest = "91fdc2bc4ecd45e0a3773ac06587edb023d64f138dadcc1bb672d14de842cbc5"
+msi_digest = "907ffe976c2be350b814de1df9f5aea5039d97aeaed1ce3a7c6e2786c2cce7e8"
 for file in (status_file, Path("docs/cases/12-client-platform-onboarding.md")):
     if msi_digest not in file.read_text(encoding="utf-8"):
         bad.append(f"{file}: current Windows MSI asset digest missing")
@@ -428,7 +425,7 @@ image_self_tests = {
     "netbirdio/reverse-proxy:${NETBIRD_TAG:-latest}": "defaults to a drifting tag",
     "netbirdio/netbird:${NETBIRD_TAG:-main}": "defaults to a drifting tag",
     "netbirdio/netbird:main": "uses a drifting tag",
-    "netbirdio/netbird:0.78.2": None,
+    "netbirdio/netbird:0.84.1": None,
     "netbirdio/netbird@sha256:" + "0" * 64: None,
 }
 for sample, expected in image_self_tests.items():

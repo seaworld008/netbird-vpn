@@ -1,6 +1,6 @@
 # NetBird 自建部署与实践手册
 
-[![NetBird](https://img.shields.io/badge/NetBird-v0.78.2-00A3FF?logo=wireguard&logoColor=white)](https://github.com/netbirdio/netbird/releases/tag/v0.78.2)
+[![NetBird](https://img.shields.io/badge/NetBird-v0.84.1-00A3FF?logo=wireguard&logoColor=white)](https://github.com/netbirdio/netbird/releases/tag/v0.84.1)
 [![中文文档](https://img.shields.io/badge/docs-%E4%B8%AD%E6%96%87%E5%AE%9E%E8%B7%B5%E6%89%8B%E5%86%8C-brightgreen)](docs/README.md)
 [![Self Hosted](https://img.shields.io/badge/self--hosted-Docker%20Compose-2496ED?logo=docker&logoColor=white)](docs/selfhosted/quickstart-modern.md)
 [![Kubernetes](https://img.shields.io/badge/Kubernetes-ready-326CE5?logo=kubernetes&logoColor=white)](docs/cases/03-kubernetes-connectivity.md)
@@ -23,7 +23,7 @@
 - 服务端部署方式统一按 `docker-compose`
 - 文档重点放在“配置说明 + 场景落地 + 运维说明”
 - 场景文档按“原理、配置、验证、排障、回滚、扩展”组织，尽量让新手复制示例后能跑通
-- 最近一次上游版本核对：2026-09-15，官方最新稳定版为 NetBird `v0.78.2`、Dashboard `v2.92.0`
+- 最近一次上游版本核对：2026-12-03，官方最新稳定版为 NetBird `v0.84.1`、Dashboard `v2.100.0`
 
 ## 适合谁
 
@@ -57,7 +57,7 @@
 
 - [NetBird Network Operator Skill](.agents/skills/netbird-network-operator/SKILL.md)：从只读盘点、Groups / Policies、Networks / Resources、Routing Peers、Setup Keys 到验证和回滚的完整闭环。
 - Codex：从仓库根目录启动后，可直接使用 `$netbird-network-operator`，也可让 Codex 根据请求自动触发。
-- Claude Code：从仓库根目录启动后，可使用 `/netbird-network-operator`；`.claude/skills/` 入口会加载同一份权威技能。
+- Claude Code：最新 Claude Code 已原生兼容 `.agents/skills/`，从仓库根目录启动后即可直接发现并使用 `/netbird-network-operator`（仓库已合并为单一 `.agents/skills/` 权威入口，无需维护额外兼容目录）。
 - 需要直接操作控制台时，可以明确说“使用我现有已登录的 Chrome NetBird 页面配置”；Agent 应复用该会话，不新开浏览器。
 - [Agent 自动配置安全模型](docs/decisions/ADR-005-agent-assisted-netbird-automation.md)：执行面、授权门、数据面证据和持续维护原则。
 
@@ -82,6 +82,7 @@
 - [阿里云安全组与端口说明](docs/operations/firewall-and-hardening.md)
 - [Relay QUIC 与 WebSocket 配置、证书续期](docs/operations/relay-quic-runbook.md)
 - [远程开发间歇超时的分层排查与验收](docs/operations/remote-development-timeouts.md)
+- [macOS Windows App 远程桌面稳定性手册](docs/operations/mac-rdp-netbird-stability-runbook.md)
 - [日常运维与故障排查](docs/operations/operations-playbook.md)
 - [云 VPC 容器化 Routing Peer 运维手册](docs/operations/containerized-routing-peer-runbook.md)
 - [Kubernetes 集群内 Routing Peer 生产运维手册](docs/operations/kubernetes-routing-peer-runbook.md)
@@ -118,7 +119,7 @@ NetBird 自建主线部署必须使用公网域名。
 export NETBIRD_DOMAIN=netbird.example.com
 ```
 
-`netbird.example.com` 只是文档保留域名。`v0.78.2` 官方脚本会主动拒绝这个原样
+`netbird.example.com` 只是文档保留域名。`v0.84.1` 官方脚本会主动拒绝这个原样
 占位符；继续前必须把它替换成已解析到服务器的真实 FQDN。
 
 ### 2. 执行官方脚本
@@ -127,7 +128,7 @@ export NETBIRD_DOMAIN=netbird.example.com
 curl -fsSL https://github.com/netbirdio/netbird/releases/latest/download/getting-started.sh | bash
 ```
 
-本仓库最近核对到的官方最新稳定版是 NetBird `v0.78.2`，Dashboard `v2.92.0`。首次安装脚本仍以 `releases/latest` 为入口；生产 Compose 中的镜像必须固定到经过验证的明确标签，见 [NetBird 上游版本状态](docs/selfhosted/upstream-version-status.md)。
+本仓库最近核对到的官方最新稳定版是 NetBird `v0.84.1`，Dashboard `v2.100.0`。首次安装脚本仍以 `releases/latest` 为入口；生产 Compose 中的镜像必须固定到经过验证的明确标签，见 [NetBird 上游版本状态](docs/selfhosted/upstream-version-status.md)。
 
 ### 3. 首次打开管理界面
 
@@ -234,10 +235,6 @@ NetBird 主线部署里，最常用的对外端口如下：
 │           ├── SKILL.md
 │           ├── agents/openai.yaml
 │           └── references/
-├── .claude/
-│   └── skills/
-│       └── netbird-network-operator/
-│           └── SKILL.md
 ├── scripts/
 │   └── validate-docs.sh
 └── docs/
@@ -268,6 +265,7 @@ NetBird 主线部署里，最常用的对外端口如下：
     │   ├── relay-quic-runbook.md
     │   ├── relay-certificate-refresh.md
     │   ├── remote-development-timeouts.md
+    │   ├── mac-rdp-netbird-stability-runbook.md
     │   ├── disaster-recovery-drill.md
     │   └── legacy-external-idp-upgrade.md
     ├── maintenance/

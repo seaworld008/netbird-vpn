@@ -1,6 +1,6 @@
 ---
 name: netbird-network-operator
-description: 规划、审计并执行 NetBird 网络自动化配置，包括自建部署、安全升级、Groups、Policies、Networks、Resources、Routing Peers、Setup Keys、客户端、Kubernetes、多云、Exit Node、定向出口、验证和回滚。用户要求用 Codex、Claude Code 等 Agent 配置、升级、打通、授权、排障或复核 NetBird 时使用。适用范围为 NetBird。
+description: 规划、审计并执行 NetBird 网络自动化配置，包括自建部署、安全升级、Groups、Policies、Networks、Resources、Routing Peers、Setup Keys、客户端、Kubernetes、多云、Exit Node、定向出口、验证和回滚。用户要求用 Codex、Claude Code 等兼容 Agent Skills 的助手配置、升级、打通、授权、排障或复核 NetBird 时使用。适用范围为 NetBird。
 ---
 
 # NetBird Network Operator
@@ -12,7 +12,7 @@ description: 规划、审计并执行 NetBird 网络自动化配置，包括自�
 1. 判断任务属于设计评估、只读审计、执行变更、故障排查还是回滚。用户只要求评估或审计时，不写配置。
 2. 把需求写成流量契约：来源身份或设备组、目标 IP / CIDR / 域名、协议和端口、预期 Routing Peer / 出口、Masquerade、必须拒绝的来源、不得受影响的链路。
 3. 先做只读盘点，不要求用户重复提供本机、现有会话或同一工作区中已经能够安全获取的信息。
-4. 如果位于本手册仓库，先读 [仓库规则](../../../AGENTS.md)，再按 [场景路由](references/scenario-router.md) 只加载当前任务需要的案例、Runbook 和 ADR。
+4. 如果位于本手册仓库，先读 [仓库规则](../../../AGENTS.md)，再按 [场景路由](references/scenario-router.md) 只加载当前任务需要的案例、Runbook 和 ADR。本技能统一维护在 `.agents/skills/netbird-network-operator/`，供 Codex、Claude Code 及其他兼容 Agent 共同发现，不再另建重复技能目录。
 5. 若涉及实时环境，读 [执行工作流](references/execution-workflow.md)。若涉及对象和策略设计，读 [网络设计规则](references/network-design.md)。
 
 ## 执行面选择
@@ -65,7 +65,9 @@ description: 规划、审计并执行 NetBird 网络自动化配置，包括自�
   直连/中继对照定位，不把累计重传、Connected、QUIC Available或WS101单独当验收。
 - HTTPS 依赖主机名时优先 Domain Resource，并单独验证 DNS、证书、TCP 和目标解析结果；不要在同一 Network 中混入会覆盖域名解析结果的宽 IP Range。
 - 人员使用独立用户身份；Setup Key 注册设备，不代表人员。普通设备优先每机一个 One-off Key，且 One-off 只能使用一次，不能配置大于 `1` 的 `usage_limit`；批量注册必须改用短期、限次数的 Reusable Key，并在注册后撤销。
-- Setup Key 只用于首次注册；长期身份来自独立持久化 `/var/lib/netbird`。两个同时在线的 Peer 不得共享身份目录。
+- Setup Key 只用于首次注册；长期身份来自独立持久化 `/var/lib/netbird`。两个同时在线的 Peer 不得共享身份目录。跨小版本升级（如 `v0.83 -> v0.84`）可能重写 `default.json` 结构导致整文件 SHA256 变化，验收身份连续性应比对 `PrivateKey` / `SSHKey` 哈希、NetBird IP、FQDN 和公钥。
+- `v0.84.0+` 收紧 CLI 与环境变量边界：`--setup-key`、`--setup-key-file`、`--preshared-key`、`--hostname`、`-m` 仅可用于 `up` / `login`；`--config` 仅可用于 `run` / `install` / `reconfigure`（容器或 `service run` 可继续通过 `NB_CONFIG` 环境变量生效，且 `NB_*` 统一优先于 CLI 参数）；`--admin-url` 已移除；SSH `--login` 已替换为 `--user` / `-u`；Rosenpass 已弃用。
+- Embedded VNC Server（`--allow-server-vnc`）默认关闭，开启前需评估访问范围；`v0.84.0+` Linux 客户端 ACL `DROP` 规则在 prerouting（DNAT 前）执行，排查入站阻断时需同步检查该阶段。
 - 多用途 Docker 主机上的 Standalone Routing Peer 默认独立 bridge + Userspace Netstack；`NB_USE_NETSTACK_MODE=true` 不等于 host 网络隔离。
 - Kubernetes Routing Peer 遵守单节点先行、独立身份、业务和监控联合回归。不得仅凭 Pod Ready、Connected 或 `ping` 宣布成功。
 - 指定公网 IP / 域名固定出口使用精确 Resource 和隔离的 Routing Peer；不得为定向需求下发 `0.0.0.0/0` 或 `::/0`。

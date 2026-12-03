@@ -564,3 +564,36 @@ Dashboard 检查：
 
 十分钟平均 CPU 和带宽正常不能排除秒级突发；不要把累计丢包、仅一次端口成功、
 QUIC Available 或 HTTP 101 单独当成稳定数据面的证明。
+
+## 10. 宿主机运行环境排障（系统登录序列、代理与文件配额）
+
+### 10.1 SSH 登录后出现 `08;start=...;type=shell;...` OSC 3008 控制序列残片
+
+Ubuntu 26.04（`systemd 259+`）默认通过 `systemd-tmpfiles` 在 `/etc/profile.d/80-systemd-osc-context.sh` 软链接启用 UAPI.15 shell context 转义序列（OSC 3008）。当堡垒机、串口终端或老旧 SSH 客户端不解析该序列时，会在提示符前后打印大量 `08;start=...;exit=...;hostname=...` 元信息。
+
+仅执行 `rm -f` 删除软链接会在下次 `systemd-tmpfiles` 执行或系统更新时被自动重建。应使用 `systemd-tmpfiles` 官方 `/dev/null` 屏蔽机制处理，并在真实 PTY SSH 会话中验证恢复效果：
+
+```bash
+# 1. 屏蔽 /etc/profile.d/80-systemd-osc-context.sh（使用 systemd-tmpfiles mask）
+ls -la /etc/profile.d/80-systemd-osc-context.sh
+ln -sf /dev/null /etc/tmpfiles.d/20-systemd-osc-context.conf
+rm -f /etc/profile.d/80-systemd-osc-context.sh
+
+# 2. 立即演练 tmpfiles，确认不会重新生成该脚本
+systemd-tmpfiles --prefix=/etc/profile.d --create
+ls -la /etc/profile.d/80-systemd-osc-context.sh || true
+```
+
+验证新开 PTY SSH 会话后提示符不再携带 `3008` / `08;start=` 序列且 `PROMPT_COMMAND` 为空。如需回滚，只需删除 mask 文件后重新应用 `systemd-tmpfiles`：
+
+```bash
+rm -f /etc/tmpfiles.d/20-systemd-osc-context.conf
+systemd-tmpfiles --prefix=/etc/profile.d --create
+```
+
+### 10.2 控制面宿主机巡检清单补充
+
+- **全局代理与 `NO_PROXY`**：检查 `/etc/environment` 与 `/etc/profile`，确保代理地址与实际监听一致，并把 NetBird 网段（`100.64.0.0/10`）及自建控制面域名写入 `NO_PROXY` / `no_proxy`，避免本地管理脚本或健康检查错误绕行代理。
+- **文件描述符限制冲突**：核对 `/etc/security/limits.conf` 是否残留超过上层上限的条目导致 `soft > hard` 冲突；调整后必须通过新开 PTY 登录复测实际生效的 `ulimit -Sn` 与 `ulimit -Hn`。
+- **单文件挂载反代配置热更新**：反向代理 `Caddyfile` 在生产环境应关闭全局 `debug`；宿主机修改该挂载文件时需原地覆盖写入并核对容器内外同 `inode`，随后执行 `caddy validate` 与零停机重载。
+- **安全补丁与容器引擎拆分维护**：日常系统安全更新（如 `openssl`、`util-linux`、`rsyslog`）可排除 `docker-ce` 与 `docker-compose-plugin` 单独先行升级；涉及 `dockerd` 重启的容器引擎小版本升级必须独立安排低峰窗口。

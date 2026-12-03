@@ -11,8 +11,7 @@
 | `docs/operations/` | 运维、排障、安全组、备份、升级、回滚 |
 | `docs/maintenance/` | 文档自身的升级、治理、校验、贡献流程 |
 | `docs/templates/` | 新增场景或变更时复用的模板 |
-| `.agents/skills/` | 跨 Agent 的权威操作 Skill、按需参考和 UI 元数据 |
-| `.claude/skills/` | Claude Code 发现入口，不复制权威规则 |
+| `.agents/skills/` | Codex、Claude Code 等兼容 Agent 共用的唯一权威操作 Skill、按需参考和 UI 元数据 |
 
 ## 2. 场景文档必须包含
 
