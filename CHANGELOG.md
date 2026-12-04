@@ -1,5 +1,9 @@
 # CHANGELOG
 
+## Unreleased
+
+- 在 `README.md`、`部署说明.md` 与 `docs/selfhosted/quickstart-modern.md` 明确自建部署的域名、中国大陆 ICP 备案、裸 IP/明文 HTTP 限制、非大陆无域名替代方案及控制面公网 IP 边界（仅文档级校验）
+
 ## 0.8.0 - 2026-12-03
 
 - 将官方稳定基线升级至 NetBird `v0.84.1`、Dashboard `v2.100.0`，记录官方 multi-arch OCI index、`getting-started.sh`、Windows MSI 与 Linux RPM SHA256 核对结果
