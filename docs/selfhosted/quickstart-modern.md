@@ -25,11 +25,23 @@
 - Docker 与 compose 插件可用
 - `curl`、`jq`
 
-补充说明：
+### 2.1 域名、备案与公网 IP 要求（上线前必读）
 
-- 官方 Quickstart 以公网域名为前提
-- 如果没有域名，不建议按这套主线部署
-- 如果你在中国大陆面向公网使用，建议使用已备案域名
+1. **中国大陆地区服务器（必须准备公网域名并完成 ICP 备案）**：
+   - NetBird 控制面（Dashboard、OAuth2/OIDC 登录、Management API、Relay WebSocket）对外提供标准 HTTP/HTTPS Web 服务。按国内法规，中国大陆境内服务器通过域名对外提供 Web 服务**必须完成 ICP 备案**。
+   - 阿里云、腾讯云、华为云等大陆节点会对**未备案域名访问 `80/443` 端口**直接拦截，多数云厂商对**裸公网 IP 访问 `80/443`** 同样会阻断或触发合规限制。即使改用非标端口，在大陆境内仍存在未备案合规风险，随时可能被巡检整改，不建议作为正式方案。
+2. **为什么默认主线不支持裸公网 IP 与明文 HTTP**：
+   - 当前 `v0.84.1` 官方 `getting-started.sh` 会直接拒绝裸 IP；脚本虽然保留了 `use-ip` 分支，但在云主机 VPC 环境下默认抓取的是内网网卡 IP，且内置 Traefik 模板仍强制跳 HTTPS 与常规证书申请，无法直接开箱运行。
+   - 现代浏览器要求 Dashboard OIDC PKCE 登录依赖的 Web Crypto API（`window.crypto.subtle`）运行在 **HTTPS（或 `localhost`）** 安全上下文中，公网明文 HTTP 会导致控制台登录异常，并明文暴露登录凭证、Token、Setup Key 与控制面信令。
+   - NetBird Reverse Proxy 依赖泛域名（`*.domain`），裸 IP 无法使用；缺少域名解耦时，后续更换服务器 IP 需逐台重配客户端 Management URL。
+3. **中国香港 / 澳门 / 台湾及海外服务器（免备案）与无域名替代边界**：
+   - **首选做法**：不需要 ICP 备案，购买普通公网域名并解析到服务器公网 IP，直接按下方官方 `getting-started.sh` 主线部署，全平台客户端（含 iOS/Android）零额外配置。
+   - **仅限非大陆服务器、且坚持只有公网 IP 时的非主线替代方案**：
+     - **`80/tcp` 或 `443/tcp` 公网直通时**：使用外部反向代理（如 Caddy 配置 `profile shortlived`，或 Nginx + `acme.sh --preferred-profile shortlived --ip-address 203.0.113.20`）申请 **Let's Encrypt 免费 IP 地址证书**（短周期 6 天，仅支持 `http-01` / `tls-alpn-01`，不支持 `dns-01`），并将 `config.yaml` 中的 `exposedAddress`、`auth.issuer`、`dashboardRedirectURIs` 与 `dashboard.env` 统一改为 `https://203.0.113.20`（或显式带上 `:443`）。该方式需做好 6 天自动续期监控，且不支持 NetBird Reverse Proxy、换 IP 迁移成本高。
+     - **仅限个人测试或受控内网**：使用外部反代 + 私有 CA 签发带 IP SAN（`IP:203.0.113.20`）的自签证书；若改用非标 HTTPS 端口（如 `8443`），`config.yaml` 的 `exposedAddress`、`auth`、`dashboard.env` 与客户端接入参数 `-m https://203.0.113.20:8443` 须保持一致。缺点是每台客户端设备（含 iOS/Android）都必须手动安装并信任私有 Root CA，不建议用于团队生产。
+4. **公网 IP 边界（哪些节点需要公网 IP）**：
+   - 跨网互联场景下，控制面服务器至少需要一个公网可达入口（供 Management/Signal、STUN `3478/udp` 与打洞失败后的 Relay 使用）；
+   - 接入的内网服务器、K8S 节点和办公终端本身不需要公网 IP，出向连入即可。
 
 ## 3. 部署入口（官方唯一入口）
 
